@@ -1,21 +1,58 @@
-<h2>Settlements</h2>
+<div class="page">
+  <app-page-header
+    title="Settlement Statements"
+    subtitle="Charges and credits by line item for a sample market participant."
+    [sample]="true"
+  />
 
-<div *ngIf="isLoading">Loading settlements...</div>
-<div *ngIf="error">{{ error }}</div>
+  <section class="card">
+    <header class="card-header">
+      <span class="card-title"><app-term key="SETTLEMENT">Statement</app-term> line items</span>
+      <span class="muted">USD</span>
+    </header>
+    <div class="card-body card-body--flush table-wrap">
+      @switch (state().status) {
+        @case ('loading') {
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+        }
+        @case ('error') {
+          <div class="state state--error">Settlements could not be loaded. The backend may still be starting; try again in a minute.</div>
+        }
+        @default {
+          <table class="table">
+            <thead>
+              <tr>
+                <th class="num id">ID</th>
+                <th>Line item</th>
+                <th class="num">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (s of rows(); track s.id) {
+                <tr>
+                  <td class="num id muted">{{ s.id }}</td>
+                  <td>{{ s.name }}</td>
+                  <td class="num" [class.neg]="s.amount < 0">{{ s.amount | currency: 'USD' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="3" class="state">No settlement line items returned.</td></tr>
+              }
+            </tbody>
+            @if (rows().length) {
+              <tfoot>
+                <tr>
+                  <td></td>
+                  <td class="strong">Net total</td>
+                  <td class="num strong">{{ total() | currency: 'USD' }}</td>
+                </tr>
+              </tfoot>
+            }
+          </table>
+        }
+      }
+    </div>
+  </section>
 
-<table *ngIf="!isLoading && !error">
-  <thead>
-    <tr>
-      <th>ID</th>
-      <th>Name</th>
-      <th>Amount</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr *ngFor="let settlement of settlements">
-      <td>{{ settlement.id }}</td>
-      <td>{{ settlement.name }}</td>
-      <td>{{ settlement.amount | currency }}</td>
-    </tr>
-  </tbody>
-</table>
+  <app-quiz-card />
+</div>

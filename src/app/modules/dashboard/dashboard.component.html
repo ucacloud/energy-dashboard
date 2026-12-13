@@ -1,12 +1,61 @@
-<h1>Energy Market Dashboard</h1>
-<p>
-  This application is a self-directed project I built to sharpen my skills in software development, data analysis, and energy market operations. Everything here is simulated and used strictly for educational purposes.
-</p>
-<p>
-  Nothing on this site reflects real-world operations. You can explore the code on GitHub: 
-  <a href="https://github.com/ucacloud" target="_blank" rel="noopener noreferrer">github.com/ucacloud</a>
-</p>
-<p><strong>Note:</strong> It may take a few moments for the server to fully spin up when first accessing the application, especially if it's been idle.</p>
+<div class="page">
+  <app-page-header
+    title="Overview"
+    subtitle="A market operations dashboard for an RTO footprint, with a built-in learning layer for market concepts."
+  />
 
+  <div class="grid grid-3">
+    @for (m of modules; track m.path) {
+      <a class="card module" [routerLink]="m.path">
+        <div class="card-body">
+          <div class="module-head">
+            <span class="card-title">{{ m.title }}</span>
+            @if (m.status === 'live') {
+              <span class="badge badge--ok">Live</span>
+            } @else {
+              <span class="badge badge--warn">Sample</span>
+            }
+          </div>
+          <p class="muted">{{ m.description }}</p>
+        </div>
+      </a>
+    }
+  </div>
 
+  <div class="grid grid-2">
+    <section class="card">
+      <header class="card-header"><span class="card-title">About this tool</span></header>
+      <div class="card-body">
+        <p>
+          This is a self-directed portfolio project modeled on the tools analysts use at a regional transmission
+          organization. It covers the
+          <app-term key="DA">Day-Ahead</app-term> and <app-term key="RT">Real-Time</app-term> markets,
+          <app-term key="LMP">LMP</app-term> components and <app-term key="SETTLEMENT">settlements</app-term>.
+        </p>
+        <p>
+          Pages labeled <span class="badge badge--ok">Live</span> use SPP's public market data, refreshed every 5 minutes.
+          Pages labeled <span class="badge badge--warn">Sample data</span> use static example data for now.
+        </p>
+        <p class="muted">
+          Source code: <a href="https://github.com/ucacloud/energy-dashboard" target="_blank" rel="noopener noreferrer">github.com/ucacloud/energy-dashboard</a>.
+          The backend may take a moment to wake up on first load.
+        </p>
+      </div>
+    </section>
 
+    <section class="card">
+      <header class="card-header"><span class="card-title">Using Learn mode</span></header>
+      <div class="card-body">
+        <p>Turn on <strong>Learn</strong> in the top bar to add a teaching layer on top of the dashboard:</p>
+        <ul class="list">
+          <li>Underlined terms such as <app-term key="MCC">MCC</app-term> and <app-term key="TCR">TCR</app-term> show a definition on hover.</li>
+          <li>Clicking a term opens a side panel with a fuller explanation and the governing SPP document.</li>
+          <li>Each page gets a short "Check your understanding" quiz.</li>
+        </ul>
+        <p class="muted">Turn it off for a clean operations view.</p>
+      </div>
+    </section>
+  </div>
+
+  <app-quiz-card [questions]="quiz" />
+</div>

@@ -1,16 +1,111 @@
-<h2>LMP Breakdown</h2>
+<div class="page">
+  <app-page-header
+    title="LMP Breakdown"
+    subtitle="Each real-time price split into its energy, congestion and loss components. Select a row to see what's driving it."
+    [updated]="snapshot()?.intervalEnd"
+    [source]="snapshot()?.source ?? null"
+  />
 
-<ul *ngIf="lmpData?.length; else loading">
-  <li *ngFor="let item of lmpData">
-    Node: {{ item.node }}<br />
-    Timestamp: {{ item.timestamp }}<br />
-    LMP: {{ item.lmp }}<br />
-    Energy: {{ item.energy }}<br />
-    Congestion: {{ item.congestion }}<br />
-    Loss: {{ item.loss }}
-  </li>
-</ul>
+  @if (snapshot()?.source === 'sample') {
+    <div class="notice">Live SPP data is unavailable right now, so this page is showing sample data. It retries every few minutes.</div>
+  } @else if (snapshot()?.source === 'stale') {
+    <div class="notice">The latest refresh from SPP failed. Showing the last good snapshot.</div>
+  }
 
-<ng-template #loading>
-  Loading LMP data...
-</ng-template>
+  @switch (state().status) {
+    @case ('loading') {
+      <section class="card"><div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div></section>
+    }
+    @case ('error') {
+      <section class="card">
+        <div class="state state--error">LMP data could not be loaded. The backend may still be starting; try again in a minute.</div>
+      </section>
+    }
+    @default {
+      <div class="split">
+        <section class="card">
+          <header class="card-header">
+            <span class="card-title">
+              <app-term key="LMP">LMP</app-term> = <app-term key="MEC">MEC</app-term> + <app-term key="MCC">MCC</app-term> +
+              <app-term key="MLC">MLC</app-term>
+            </span>
+            <div class="tools">
+              <span class="muted">{{ view().length }} of {{ rows().length }}</span>
+              <input class="input" type="search" placeholder="Filter locations" aria-label="Filter locations" (input)="onSearch($event)" />
+            </div>
+          </header>
+          <div class="card-body card-body--flush table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th class="sortable" (click)="setSort('location')">Settlement location<span class="sort-ind">{{ sortIndicator('location') }}</span></th>
+                  <th class="num sortable" (click)="setSort('lmp')"><app-term key="LMP">LMP</app-term><span class="sort-ind">{{ sortIndicator('lmp') }}</span></th>
+                  <th class="num sortable" (click)="setSort('mec')"><app-term key="MEC">Energy</app-term><span class="sort-ind">{{ sortIndicator('mec') }}</span></th>
+                  <th class="num sortable" (click)="setSort('mcc')"><app-term key="MCC">Congestion</app-term><span class="sort-ind">{{ sortIndicator('mcc') }}</span></th>
+                  <th class="num sortable" (click)="setSort('mlc')"><app-term key="MLC">Loss</app-term><span class="sort-ind">{{ sortIndicator('mlc') }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of view(); track r.location) {
+                  <tr class="is-clickable" [class.is-selected]="r.location === selected()?.location" (click)="select(r)">
+                    <td class="mono">{{ r.location }}</td>
+                    <td class="num strong" [class.neg]="r.lmp < 0">{{ r.lmp | number: '1.2-2' }}</td>
+                    <td class="num">{{ r.mec | number: '1.2-2' }}</td>
+                    <td class="num" [class.neg]="(r.mcc ?? 0) < 0">{{ r.mcc | number: '1.2-2' }}</td>
+                    <td class="num" [class.neg]="(r.mlc ?? 0) < 0">{{ r.mlc | number: '1.2-2' }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5" class="state">No locations match "{{ query() }}".</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <footer class="card-footer">Source: SPP Marketplace public data, RTBM LMP by settlement location. $/MWh.</footer>
+        </section>
+
+        @if (selected(); as s) {
+          <aside class="card detail">
+            <header class="card-header">
+              <span class="card-title mono">{{ s.location }}</span>
+            </header>
+            <div class="card-body">
+              <div class="kpi-label">LMP</div>
+              <div class="kpi-value" [class.neg]="s.lmp < 0">{{ s.lmp | number: '1.2-2' }}<span class="kpi-unit">$/MWh</span></div>
+
+              <div class="bars">
+                @for (p of parts(); track p.key) {
+                  <div class="bar-row">
+                    <span class="bar-label">{{ p.label }}</span>
+                    <span class="bar-track">
+                      <span class="bar-zero"></span>
+                      <span
+                        class="bar"
+                        [class.bar--neg]="p.value < 0"
+                        [style.width.%]="barWidth(p.value)"
+                        [style.left.%]="p.value < 0 ? 50 - barWidth(p.value) : 50"
+                      ></span>
+                    </span>
+                    <span class="bar-val num" [class.neg]="p.value < 0">{{ p.value | number: '1.2-2' }}</span>
+                  </div>
+                }
+              </div>
+
+              @if (learn.enabled()) {
+                <div class="explain">
+                  <div class="kpi-label">What's driving this price</div>
+                  @for (line of explanation(); track $index) {
+                    <p>{{ line }}</p>
+                  }
+                </div>
+              } @else {
+                <p class="muted hint">Turn on Learn mode for a plain-English explanation of this price.</p>
+              }
+            </div>
+          </aside>
+        }
+      </div>
+    }
+  }
+
+  <app-quiz-card [questions]="quiz" />
+</div>

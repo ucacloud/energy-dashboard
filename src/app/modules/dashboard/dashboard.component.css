@@ -1,0 +1,19 @@
+.module-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--sp-2);
+}
+
+.module p {
+  margin: 0;
+}
+
+.list {
+  margin: 0 0 var(--sp-3);
+  padding-left: var(--sp-5);
+}
+
+.list li + li {
+  margin-top: var(--sp-1);
+}

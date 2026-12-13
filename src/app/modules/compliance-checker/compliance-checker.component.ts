@@ -1,13 +1,14 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ComplianceCheckerService } from '../../services/compliance-checker.service';
-import { HttpClient, HttpClientModule } from '@angular/common/http';
+import { PageHeaderComponent } from '../../shared/page-header.component';
 
 @Component({
   selector: 'app-compliance-checker',
   standalone: true,
-  imports: [CommonModule, HttpClientModule],
+  imports: [CommonModule, PageHeaderComponent],
   templateUrl: './compliance-checker.component.html',
+  styleUrls: ['./compliance-checker.component.css'],
 })
 
 export class ComplianceCheckerComponent {
@@ -15,6 +16,11 @@ export class ComplianceCheckerComponent {
   violations: any[] = [];
   isLoading = false;
   error: string | null = null;
+  checked = false;
+
+  isSevere(level: string | undefined): boolean {
+    return ['ERROR', 'CRITICAL', 'HIGH'].includes((level ?? '').toUpperCase());
+  }
 
   sampleLog = `
 Jul 23 09:12:44 localhost sshd[3021]: Failed password for root from 172.16.0.3 port 5000 ssh2
@@ -33,6 +39,7 @@ Jul 23 09:15:12 localhost sudo:     admin : TTY=pts/1 ; PWD=/home/admin ; USER=r
           console.log('Sample API Response:', response);
           this.violations = response || [];
           this.isLoading = false;
+          this.checked = true;
         },
         error: (err) => {
           console.error(err);
@@ -67,6 +74,7 @@ Jul 23 09:15:12 localhost sudo:     admin : TTY=pts/1 ; PWD=/home/admin ; USER=r
           console.log('API Response:', response);
           this.violations = response || [];
           this.isLoading = false;
+          this.checked = true;
         },
         error: (err) => {
           console.error(err);

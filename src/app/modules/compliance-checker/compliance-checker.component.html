@@ -1,39 +1,67 @@
-<div class="compliance-checker p-4">
-  <h2 class="text-xl font-bold mb-4">Compliance Checker</h2>
+<div class="page">
+  <app-page-header
+    title="Compliance Checker"
+    subtitle="Scans a system log for security events that would need review, such as failed logins and privileged access."
+  />
 
-  <input type="file" (change)="onFileSelected($event)" class="mb-2" />
+  <section class="card">
+    <header class="card-header"><span class="card-title">Analyze a log file</span></header>
+    <div class="card-body actions">
+      <label class="btn file">
+        <input type="file" accept=".log,.txt" (change)="onFileSelected($event)" />
+        Choose file
+      </label>
+      <span class="muted file-name">{{ selectedFile?.name ?? 'No file selected' }}</span>
+      <button class="btn btn--primary" type="button" (click)="onSubmit()" [disabled]="!selectedFile || isLoading">Check compliance</button>
+      <button class="btn" type="button" (click)="useSampleLog()" [disabled]="isLoading">Use sample log</button>
+    </div>
+  </section>
 
-  <button
-    (click)="onSubmit()"
-    [disabled]="!selectedFile"
-    class="bg-blue-600 text-white px-4 py-2 rounded"
-  >
-    Check Compliance
-  </button>
-
-  <button
-  (click)="useSampleLog()"
-  class="bg-green-600 text-white px-4 py-2 rounded ml-2"
->
-  Use Sample Log
-</button>
-
-  <div *ngIf="isLoading" class="mt-4">Analyzing...</div>
-  <div *ngIf="error" class="text-red-600 mt-4">{{ error }}</div>
-
-  <div *ngIf="violations.length > 0" class="mt-4">
-    <h3 class="font-semibold">Violations Found:</h3>
-    <ul class="list-disc pl-5">
-      <li *ngFor="let violation of violations" class="violation mb-2">
-        <strong>{{ violation.violation_type }}</strong>
-        ({{ violation.log_level }})<br />
-        Line {{ violation.line_number }} &#64; {{ violation.timestamp }}<br />
-        {{ violation.message }}
-      </li>
-    </ul>
-  </div>
-
-  <div *ngIf="!isLoading && violations.length === 0 && selectedFile" class="mt-4">
-    No violations found.
-  </div>
+  @if (isLoading || error || checked) {
+    <section class="card">
+      <header class="card-header">
+        <span class="card-title">Findings</span>
+        @if (checked && !isLoading) {
+          <span class="badge" [class.badge--bad]="violations.length" [class.badge--ok]="!violations.length">
+            {{ violations.length }} {{ violations.length === 1 ? 'violation' : 'violations' }}
+          </span>
+        }
+      </header>
+      <div class="card-body card-body--flush table-wrap">
+        @if (isLoading) {
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+        } @else if (error) {
+          <div class="state state--error">{{ error }}</div>
+        } @else if (!violations.length) {
+          <div class="state">No violations found.</div>
+        } @else {
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Level</th>
+                <th class="num">Line</th>
+                <th>Timestamp</th>
+                <th>Message</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (v of violations; track $index) {
+                <tr>
+                  <td class="strong">{{ v.violation_type }}</td>
+                  <td>
+                    <span class="badge" [class.badge--bad]="isSevere(v.log_level)" [class.badge--warn]="(v.log_level ?? '').toUpperCase() === 'WARNING'">{{ v.log_level }}</span>
+                  </td>
+                  <td class="num">{{ v.line_number }}</td>
+                  <td class="mono nowrap">{{ v.timestamp }}</td>
+                  <td class="msg">{{ v.message }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </section>
+  }
 </div>

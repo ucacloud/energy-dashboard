@@ -1,18 +1,51 @@
-<h2>LMP Comparison (Day-Ahead vs Real-Time)</h2>
+<div class="page">
+  <app-page-header
+    title="DA vs RT Comparison"
+    subtitle="Day-Ahead and Real-Time LMPs for the same locations over the operating day."
+    [updated]="asOf"
+    [sample]="true"
+  />
 
-<div style="width: 100%; height: 100%; max-width: 1000px; margin: auto;">
-  <ngx-charts-line-chart
-    [results]="chartData"
-    [xAxis]="true"
-    [yAxis]="true"
-    [legend]="true"
-    [showXAxisLabel]="true"
-    [showYAxisLabel]="true"
-    [xAxisLabel]="'Time'"
-    [yAxisLabel]="'Price ($/MWh)'"
-    [autoScale]="true"
-    [timeline]="false"
-    [xAxisTickFormatting]="xAxisTickFormatting"
-  >
-  </ngx-charts-line-chart>
+  <section class="card">
+    <header class="card-header">
+      <span class="card-title">
+        <app-term key="DA">Day-Ahead</app-term> vs <app-term key="RT">Real-Time</app-term>&nbsp;<app-term key="LMP">LMP</app-term>
+      </span>
+      <span class="muted">$/MWh</span>
+    </header>
+    <div class="card-body chart">
+      @if (error) {
+        <div class="state state--error">Comparison data could not be loaded. The backend may still be starting; try again in a minute.</div>
+      } @else if (!chartData.length) {
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+      } @else {
+        <ngx-charts-line-chart
+          [results]="chartData"
+          [scheme]="colorScheme"
+          [xAxis]="true"
+          [yAxis]="true"
+          [legend]="false"
+          [showXAxisLabel]="false"
+          [showYAxisLabel]="true"
+          yAxisLabel="$/MWh"
+          [autoScale]="true"
+          [timeline]="false"
+          [xAxisTickFormatting]="xAxisTickFormatting"
+        />
+      }
+    </div>
+    @if (chartData.length) {
+      <footer class="legend">
+        @for (series of chartData; track series.name; let i = $index) {
+          <span class="legend-item">
+            <span class="swatch" [style.background]="colorScheme.domain[i % colorScheme.domain.length]"></span>
+            {{ series.name }}
+          </span>
+        }
+      </footer>
+    }
+  </section>
+
+  <app-quiz-card />
 </div>

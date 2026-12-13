@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -13,10 +14,7 @@ export interface Settlement {
 })
 export class SettlementService {
 
-  // You have to switch these if you want to test locally or on Vercel
-  
-  // private apiUrl = 'http://localhost:3001/api/settlements'; // Local backend URL
-  private apiUrl = 'https://energy-dashboard-nzok.onrender.com/api/settlements'; // Render url
+  private apiUrl = `${environment.apiBaseUrl}/settlements`;
 
   constructor(private http: HttpClient) {}
 

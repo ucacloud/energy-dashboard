@@ -1,25 +1,104 @@
-<h2>Market Prices</h2>
+<div class="page">
+  <app-page-header
+    title="Prices"
+    subtitle="Real-time LMPs by settlement location for the latest 5-minute interval."
+    [updated]="snapshot()?.intervalEnd"
+    [source]="snapshot()?.source ?? null"
+  />
 
-<div *ngIf="isLoading(); else dataTpl">
-  Loading prices…
+  @if (snapshot()?.source === 'sample') {
+    <div class="notice">Live SPP data is unavailable right now, so this page is showing sample data. It retries every few minutes.</div>
+  } @else if (snapshot()?.source === 'stale') {
+    <div class="notice">The latest refresh from SPP failed. Showing the last good snapshot.</div>
+  }
+
+  @switch (state().status) {
+    @case ('loading') {
+      <section class="card"><div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div></section>
+    }
+    @case ('error') {
+      <section class="card">
+        <div class="state state--error">Prices could not be loaded. The backend may still be starting; try again in a minute.</div>
+      </section>
+    }
+    @default {
+      <div class="kpis">
+        @for (hub of summary().hubs; track hub.location) {
+          <div class="card kpi">
+            <div class="kpi-label">{{ hubLabel(hub.location) }}</div>
+            <div class="kpi-value" [class.neg]="hub.lmp < 0">{{ hub.lmp | number: '1.2-2' }}<span class="kpi-unit">$/MWh</span></div>
+            <div class="kpi-sub">Trading hub</div>
+          </div>
+        }
+        <div class="card kpi">
+          <div class="kpi-label">Average</div>
+          <div class="kpi-value">{{ summary().average | number: '1.2-2' }}<span class="kpi-unit">$/MWh</span></div>
+          <div class="kpi-sub">{{ summary().count }} locations, simple average</div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-label">Lowest</div>
+          <div class="kpi-value" [class.neg]="(summary().min?.lmp ?? 0) < 0">{{ summary().min?.lmp | number: '1.2-2' }}<span class="kpi-unit">$/MWh</span></div>
+          <div class="kpi-sub" [title]="summary().min?.location ?? ''">{{ summary().min?.location }}</div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-label">Highest</div>
+          <div class="kpi-value">{{ summary().max?.lmp | number: '1.2-2' }}<span class="kpi-unit">$/MWh</span></div>
+          <div class="kpi-sub" [title]="summary().max?.location ?? ''">{{ summary().max?.location }}</div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-label">Negative prices</div>
+          <div class="kpi-value">{{ summary().negatives }}</div>
+          <div class="kpi-sub">locations below $0</div>
+        </div>
+      </div>
+
+      <section class="card">
+        <header class="card-header">
+          <span class="card-title"><app-term key="RT">Real-Time</app-term>&nbsp;<app-term key="LMP">LMP</app-term> by settlement location</span>
+          <div class="tools">
+            <span class="muted">{{ view().length }} of {{ rows().length }}</span>
+            <input class="input" type="search" placeholder="Filter locations" aria-label="Filter locations" (input)="onSearch($event)" />
+          </div>
+        </header>
+        <div class="card-body card-body--flush table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th class="sortable" (click)="setSort('location')">Settlement location<span class="sort-ind">{{ sortIndicator('location') }}</span></th>
+                <th>Pnode</th>
+                <th class="num sortable" (click)="setSort('lmp')"><app-term key="LMP">LMP</app-term><span class="sort-ind">{{ sortIndicator('lmp') }}</span></th>
+                @if (northHub()) {
+                  <th class="num">vs North Hub</th>
+                }
+                <th class="num sortable" (click)="setSort('mcc')"><app-term key="MCC">Congestion</app-term><span class="sort-ind">{{ sortIndicator('mcc') }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of view(); track r.location) {
+                <tr>
+                  <td class="mono">{{ r.location }}</td>
+                  <td class="mono muted">{{ r.pnode }}</td>
+                  <td class="num strong" [class.neg]="r.lmp < 0">{{ r.lmp | number: '1.2-2' }}</td>
+                  @if (northHub(); as hub) {
+                    <td class="num" [class.neg]="r.lmp - hub.lmp < 0">{{ r.lmp - hub.lmp | number: '1.2-2' }}</td>
+                  }
+                  <td class="num" [class.neg]="(r.mcc ?? 0) < 0">{{ r.mcc | number: '1.2-2' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="state">No locations match "{{ query() }}".</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <footer class="card-footer">
+          Source: SPP Marketplace public data, RTBM LMP by settlement location. $/MWh. Refreshes every 5 minutes.
+          @if (snapshot()?.fetchedAt) {
+            Last checked {{ formatCpt(snapshot()!.fetchedAt) }}.
+          }
+        </footer>
+      </section>
+    }
+  }
+
+  <app-quiz-card [questions]="quiz" />
 </div>
-
-<ng-template #dataTpl>
-  <table>
-    <thead>
-      <tr>
-        <th>Node</th>
-        <th>Price ($/MWh)</th>
-        <th>Time</th>
-      </tr>
-    </thead>
-    <tbody>
-      <!-- Use viewPrices(), which is always a Price[] -->
-      <tr *ngFor="let p of viewPrices()">
-        <td>{{ p.node }}</td>
-        <td>{{ p.price | number:'1.2-2' }}</td>
-        <td>{{ p.timestamp | date:'short' }}</td>
-      </tr>
-    </tbody>
-  </table>
-</ng-template>

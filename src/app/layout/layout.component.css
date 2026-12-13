@@ -1,129 +1,227 @@
-/* ----- GENERAL LAYOUT ----- */
-
-body {
-  margin: 0;
-  font-family: 'Segoe UI', Roboto, sans-serif;
-  background-color: #f5f7fa;
-  color: #333;
+:host {
+  display: block;
+  min-height: 100vh;
 }
 
-.main-container {
+/* ---- Top bar ---- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
   display: flex;
-  flex-direction: row;
-  min-height: 100vh;
+  align-items: center;
+  gap: var(--sp-3);
+  height: var(--topbar-h);
+  padding: 0 var(--sp-4);
+  background: var(--c-shell);
+  color: var(--c-shell-text);
+  border-bottom: 1px solid #000;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--c-shell-text-strong);
+  font-weight: 600;
+  font-size: var(--fs-lg);
+  white-space: nowrap;
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.clock {
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.icon-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--c-shell-2);
+}
+
+/* ---- Learn switch ---- */
+.learn-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 28px;
+  padding: 0 var(--sp-3) 0 var(--sp-2);
+  border: 1px solid var(--c-shell-2);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--c-shell-text-strong);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.learn-toggle:hover {
+  background: var(--c-shell-2);
+}
+
+.switch {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 8px;
+  background: #334155;
+  transition: background 0.15s;
+}
+
+.switch.on {
+  background: var(--c-accent);
+}
+
+.knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.switch.on .knob {
+  transform: translateX(12px);
+}
+
+/* ---- Body ---- */
+.shell {
+  display: flex;
+  min-height: calc(100vh - var(--topbar-h));
+}
+
+.sidebar {
+  flex: 0 0 var(--sidebar-w);
+  position: sticky;
+  top: var(--topbar-h);
+  height: calc(100vh - var(--topbar-h));
+  overflow-y: auto;
+  padding: var(--sp-3) var(--sp-2);
+  background: var(--c-surface);
+  border-right: 1px solid var(--c-border);
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-group + .nav-group {
+  margin-top: var(--sp-3);
+}
+
+.nav-label {
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--c-text-3);
+}
+
+.nav-link {
+  display: block;
+  padding: 5px var(--sp-2);
+  border-radius: var(--radius);
+  border-left: 2px solid transparent;
+  color: var(--c-text-2);
+}
+
+.nav-link:hover {
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.nav-link.active {
+  background: var(--c-accent-soft);
+  border-left-color: var(--c-accent);
+  color: var(--c-accent);
+  font-weight: 600;
+}
+
+.sidebar-note {
+  margin: auto 0 0;
+  padding: var(--sp-3) var(--sp-2) 0;
+  font-size: var(--fs-xs);
+  color: var(--c-text-3);
 }
 
 .content {
   flex: 1;
-  padding: 2rem;
-  background-color: #fff;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.05);
-  border-radius: 8px;
-  margin: 1rem;
+  min-width: 0;
+  padding: var(--sp-4) var(--sp-5) var(--sp-6);
+  transition: padding-right 0.15s;
 }
 
-/* ----- NAVBAR ----- */
-
-.navbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background-color: #1e3a8a; /* deep blue */
-  color: #fff;
-  padding: 1rem 1.5rem;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+.content.with-panel {
+  padding-right: calc(var(--panel-w) + var(--sp-5));
 }
 
-.navbar h1 {
-  margin: 0;
-  font-size: 1.75rem;
-  font-weight: 600;
+.learn-banner {
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid #b6dcd7;
+  border-radius: var(--radius);
+  background: var(--c-accent-soft);
+  font-size: var(--fs-sm);
+  color: #134e4a;
 }
 
-.hamburger {
-  background: none;
-  border: none;
-  font-size: 1.75rem;
-  cursor: pointer;
-  color: #fff;
-  display: none;
-}
+/* ---- Responsive ---- */
+@media (max-width: 900px) {
+  .icon-btn {
+    display: inline-flex;
+  }
 
-/* ----- SIDEBAR ----- */
-
-.sidebar {
-  width: 180px; /* narrower */
-  background: rgba(30, 58, 138, 0.85); /* navy blue with 85% opacity */
-  /* fallback gradient with opacity */
-  background: linear-gradient(
-    to bottom,
-    rgba(37, 99, 235, 0.7),
-    rgba(30, 58, 138, 0.85)
-  );
-  color: #e0e7ff; /* lighter text for better contrast */
-  padding: 1.5rem 1rem;
-  box-sizing: border-box;
-  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.07);
-}
-
-.sidebar nav ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.sidebar nav li {
-  margin: 0.75rem 0;
-}
-
-.sidebar nav a {
-  text-decoration: none;
-  color: #fff;
-  display: block;
-  padding: 0.6rem 0.9rem;
-  border-radius: 6px;
-  transition: background-color 0.25s, transform 0.2s;
-}
-
-.sidebar nav a:hover {
-  background-color: rgba(255, 255, 255, 0.15);
-  transform: translateX(4px);
-}
-
-/* ----- RESPONSIVE STYLES ----- */
-
-@media (max-width: 768px) {
-  .main-container {
-    flex-direction: column;
+  .clock {
+    display: none;
   }
 
   .sidebar {
-    display: none;
-    width: 100%;
-    background: linear-gradient(to right, #2563eb, #1e3a8a);
-    padding: 1rem;
-    border: none;
+    position: fixed;
+    left: 0;
+    z-index: 40;
+    transform: translateX(-100%);
+    transition: transform 0.15s;
+    box-shadow: var(--shadow-2);
   }
 
   .sidebar.open {
-    display: block;
+    transform: none;
   }
 
-  .sidebar nav ul {
-    flex-direction: column;
-    gap: 0.5rem;
+  .content,
+  .content.with-panel {
+    padding: var(--sp-3);
   }
+}
 
-  .content {
-    padding: 1rem;
-    margin: 0.5rem;
-  }
-
-  .hamburger {
-    display: block;
-  }
-
-  .navbar h1 {
-    font-size: 1.25rem;
+@media (max-width: 520px) {
+  .brand-name {
+    font-size: var(--fs-md);
   }
 }

@@ -1,1 +1,499 @@
-/* You can add global styles to this file, and also import other style files */
+/* =========================================================
+   Design tokens
+   ========================================================= */
+:root {
+  /* Neutrals (slate) */
+  --c-bg: #f4f6f8;
+  --c-surface: #ffffff;
+  --c-surface-2: #f8fafc;
+  --c-border: #e2e8f0;
+  --c-border-strong: #cbd5e1;
+  --c-text: #0f172a;
+  --c-text-2: #475569;
+  --c-text-3: #64748b;
+
+  /* Shell */
+  --c-shell: #0f1c2a;
+  --c-shell-2: #16273a;
+  --c-shell-text: #cbd5e1;
+  --c-shell-text-strong: #f1f5f9;
+
+  /* Accent (teal) */
+  --c-accent: #0f766e;
+  --c-accent-hover: #115e59;
+  --c-accent-soft: #e6f4f2;
+
+  /* Status */
+  --c-ok: #15803d;
+  --c-ok-soft: #e8f5ec;
+  --c-warn: #b45309;
+  --c-warn-soft: #fdf3e4;
+  --c-bad: #b91c1c;
+  --c-bad-soft: #fceaea;
+  --c-info: #1d4ed8;
+  --c-info-soft: #e8effc;
+
+  /* Type */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, Menlo, monospace;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+
+  /* Space & shape */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --radius: 4px;
+  --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-2: 0 8px 24px rgba(15, 23, 42, 0.16);
+
+  --topbar-h: 44px;
+  --sidebar-w: 208px;
+  --panel-w: 380px;
+}
+
+/* =========================================================
+   Base
+   ========================================================= */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  color: var(--c-text);
+  background: var(--c-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+p {
+  margin: 0 0 var(--sp-3);
+}
+
+a {
+  color: var(--c-accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--c-text-3);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mono {
+  /* IDs and codes: same font as body, fixed-width digits */
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   Page scaffolding
+   ========================================================= */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  max-width: 1280px;
+}
+
+.grid {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.grid-2 {
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+}
+
+.grid-3 {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+/* =========================================================
+   Card
+   ========================================================= */
+.card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  min-height: 40px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.card-title {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.card-body {
+  padding: var(--sp-4);
+}
+
+.card-body--flush {
+  padding: 0;
+}
+
+.card-footer {
+  padding: var(--sp-2) var(--sp-4);
+  border-top: 1px solid var(--c-border);
+  font-size: var(--fs-sm);
+  color: var(--c-text-3);
+}
+
+a.card {
+  display: block;
+  color: inherit;
+  transition: border-color 0.15s;
+}
+
+a.card:hover {
+  text-decoration: none;
+  border-color: var(--c-border-strong);
+}
+
+/* =========================================================
+   Data table
+   ========================================================= */
+.table-wrap {
+  overflow: auto;
+  max-height: 70vh;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-md);
+}
+
+.table th,
+.table td {
+  padding: 6px var(--sp-3);
+  border-bottom: 1px solid var(--c-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--c-surface-2);
+  color: var(--c-text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.table th.num,
+.table td.num {
+  text-align: right;
+}
+
+.table tbody tr:hover {
+  background: var(--c-surface-2);
+}
+
+.table tbody tr.is-clickable {
+  cursor: pointer;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.neg {
+  color: var(--c-bad);
+}
+
+/* =========================================================
+   Badges
+   ========================================================= */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 var(--sp-2);
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  background: var(--c-surface-2);
+  color: var(--c-text-2);
+  border-color: var(--c-border);
+}
+
+.badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge--plain::before {
+  display: none;
+}
+
+.badge--ok { background: var(--c-ok-soft); color: var(--c-ok); border-color: transparent; }
+.badge--warn { background: var(--c-warn-soft); color: var(--c-warn); border-color: transparent; }
+.badge--bad { background: var(--c-bad-soft); color: var(--c-bad); border-color: transparent; }
+.badge--info { background: var(--c-info-soft); color: var(--c-info); border-color: transparent; }
+.badge--accent { background: var(--c-accent-soft); color: var(--c-accent); border-color: transparent; }
+
+/* =========================================================
+   Buttons
+   ========================================================= */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 30px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--radius);
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--c-surface-2);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: #fff;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--c-accent-hover);
+}
+
+.btn--ghost {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* =========================================================
+   States
+   ========================================================= */
+.state {
+  padding: var(--sp-5) var(--sp-4);
+  text-align: center;
+  color: var(--c-text-3);
+}
+
+.state--error {
+  color: var(--c-bad);
+}
+
+.skeleton-row {
+  height: 14px;
+  margin: 10px var(--sp-4);
+  border-radius: 2px;
+  background: linear-gradient(90deg, #eef2f6, #f6f8fa, #eef2f6);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite;
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* =========================================================
+   Learn mode: glossary terms
+   ========================================================= */
+.term--on {
+  border-bottom: 1px dashed var(--c-accent);
+  cursor: help;
+}
+
+.term--on:hover,
+.term--on:focus-visible {
+  background: var(--c-accent-soft);
+  outline: none;
+}
+
+.term-tip {
+  position: fixed;
+  z-index: 1000;
+  max-width: 280px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius);
+  background: var(--c-shell);
+  color: var(--c-shell-text-strong);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  line-height: 1.4;
+  white-space: normal;
+  box-shadow: var(--shadow-2);
+  pointer-events: none;
+}
+
+.term-tip strong {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.term-tip em {
+  display: block;
+  margin-top: 4px;
+  color: var(--c-shell-text);
+  font-style: normal;
+  font-size: var(--fs-xs);
+}
+
+/* =========================================================
+   KPI tiles
+   ========================================================= */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--sp-3);
+}
+
+.kpi {
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.kpi-label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--c-text-3);
+}
+
+.kpi-value {
+  margin-top: 2px;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-unit {
+  margin-left: 2px;
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--c-text-3);
+}
+
+.kpi-sub {
+  font-size: var(--fs-sm);
+  color: var(--c-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* =========================================================
+   Notices, inputs, sortable headers
+   ========================================================= */
+.notice {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius);
+  font-size: var(--fs-sm);
+  background: var(--c-warn-soft);
+  color: #7c3d06;
+  border: 1px solid #f3d9b1;
+}
+
+.input {
+  height: 28px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius);
+  font: inherit;
+  color: inherit;
+  background: var(--c-surface);
+  min-width: 200px;
+}
+
+.table th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.table th.sortable:hover {
+  color: var(--c-text);
+}
+
+.table th .sort-ind {
+  display: inline-block;
+  width: 10px;
+  margin-left: 2px;
+  color: var(--c-accent);
+}
+
+.table tbody tr.is-selected {
+  background: var(--c-accent-soft);
+}
+
+.pos {
+  color: var(--c-ok);
+}
+
+.source-line {
+  font-size: var(--fs-sm);
+  color: var(--c-text-3);
+}

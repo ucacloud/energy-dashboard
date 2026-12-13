@@ -3,6 +3,7 @@ const cors = require("cors");
 const app = express();
 const fs = require("fs");
 const path = require("path");
+const { getLatestRtLmp } = require("./spp/rt-lmp");
 // const { spawn } = require("child_process");
 
 const allowedOrigins = [
@@ -85,6 +86,18 @@ app.get("/api/lmp-comparison", (req, res) => {
     }
     res.json(JSON.parse(data));
   });
+});
+
+// Latest SPP real-time LMPs by settlement location (live, cached 5 min, sample fallback)
+app.get("/api/lmp/latest", async (req, res) => {
+  try {
+    const payload = await getLatestRtLmp();
+    res.set("Cache-Control", "public, max-age=60");
+    res.json(payload);
+  } catch (err) {
+    console.error("Failed to load latest LMPs:", err);
+    res.status(500).json({ error: "Failed to load latest LMPs" });
+  }
 });
 
 app.post("/api/compliance-check", async (req, res) => {

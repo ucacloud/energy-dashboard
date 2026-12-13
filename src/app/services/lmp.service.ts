@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -22,15 +23,14 @@ export interface LmpComparisonData {
   providedIn: 'root',
 })
 export class LmpService {
-  // private dataUrl = '/lmp-data.json'; // local data file in /public
-  private baseUrl = 'https://energy-dashboard-nzok.onrender.com/api'; // backend base URL
+  private baseUrl = environment.apiBaseUrl;
   private lmpUrl = `${this.baseUrl}/lmp`;
   private comparisonUrl = `${this.baseUrl}/lmp-comparison`;
   
   constructor(private http: HttpClient) {}
 
   getLmpData(): Observable<LmpData[]> {
-    return this.http.get<LmpData[]>(this.lmpUrl); // to test locally change this.apiUrl to this.dataUrl
+    return this.http.get<LmpData[]>(this.lmpUrl);
   }
 
   getLmpComparisonData(): Observable<LmpComparisonData[]> {

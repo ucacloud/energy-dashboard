@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -17,7 +18,7 @@ export class PricesService {
   private http = inject(HttpClient);
 
   // Render url
-  private apiUrl = 'https://energy-dashboard-nzok.onrender.com/api/prices';
+  private apiUrl = `${environment.apiBaseUrl}/prices`;
 
   getPrices(): Observable<Price[]> {
     return this.http.get<Price[]>(this.apiUrl);
