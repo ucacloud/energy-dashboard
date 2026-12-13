@@ -5,7 +5,6 @@ const fs = require("fs");
 const path = require("path");
 const { getLatestRtLmp } = require("./spp/rt-lmp");
 const { getDaRt } = require("./spp/da-rt");
-// const { spawn } = require("child_process");
 
 const allowedOrigins = [
   "http://localhost:4200",
@@ -123,71 +122,6 @@ app.get("/api/settlements/statement", (req, res) => {
     }
     res.json(JSON.parse(data));
   });
-});
-
-app.post("/api/compliance-check", async (req, res) => {
-  const { logContent } = req.body;
-  console.log("Incoming log content:\n", logContent);
-
-  if (!logContent) {
-    return res.status(400).json({ error: "Log content is required" });
-  }
-
-  try {
-    const { spawn } = require("child_process");
-    const pyProcess = spawn("python", [
-      "./python/compliance_checker.py",
-      "--from-api",
-    ]);
-
-    let output = "";
-    let errorOutput = "";
-
-    pyProcess.stdin.write(logContent);
-    pyProcess.stdin.end();
-
-    pyProcess.stdout.on("data", (data) => {
-      output += data.toString();
-    });
-
-    pyProcess.stderr.on("data", (data) => {
-      errorOutput += data.toString();
-    });
-
-    pyProcess.on("close", (code) => {
-      console.log("Python exited with code:", code);
-      console.log("Raw Python output:", output);
-      console.log("Raw Python error output:", errorOutput);
-
-      if (code !== 0) {
-        return res
-          .status(500)
-          .json({ error: `Python script failed: ${errorOutput}` });
-      }
-
-      try {
-        console.log("Attempting to parse Python output:", output);
-
-        const match = output.match(
-          /---Begin JSON Output---\s*([\s\S]*?)\s*---End JSON Output---/
-        );
-
-        if (!match || !match[1]) {
-          throw new Error("JSON output markers not found");
-        }
-
-        const jsonString = match[1];
-        const result = JSON.parse(jsonString);
-        res.json(result);
-      } catch (err) {
-        console.error("Failed to parse Python output:", err.message);
-        res.status(500).json({ error: "Failed to parse Python output" });
-      }
-    });
-  } catch (err) {
-    console.error("JSON parsing failed:", err.message);
-    res.status(500).json({ error: "Server error", details: err.message });
-  }
 });
 
 app.listen(PORT, () => {

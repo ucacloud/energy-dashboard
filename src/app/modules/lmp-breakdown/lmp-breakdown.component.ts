@@ -12,6 +12,7 @@ import {
   nextSort,
 } from '../../services/live-lmp.service';
 import { PageHeaderComponent } from '../../shared/page-header.component';
+import { PageGuideComponent } from '../../learn/page-guide.component';
 import { TermComponent } from '../../learn/term.component';
 import { QuizCardComponent, QuizQuestion } from '../../learn/quiz-card.component';
 import { LearnModeService } from '../../learn/learn-mode.service';
@@ -24,7 +25,7 @@ interface Part {
 
 @Component({
   selector: 'app-lmp-breakdown',
-  imports: [DecimalPipe, PageHeaderComponent, TermComponent, QuizCardComponent],
+  imports: [DecimalPipe, PageHeaderComponent, PageGuideComponent, TermComponent, QuizCardComponent],
   templateUrl: './lmp-breakdown.component.html',
   styleUrls: ['./lmp-breakdown.component.css'],
 })

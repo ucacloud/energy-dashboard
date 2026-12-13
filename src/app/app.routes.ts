@@ -33,13 +33,6 @@ export const routes: Routes = [
             m => m.LmpComparisonComponent
           ),
       },
-      {
-        path: 'compliance-checker',
-        loadComponent: () =>
-          import('./modules/compliance-checker/compliance-checker.component').then(
-            m => m.ComplianceCheckerComponent
-          )
-      },
     ],
   },
   {

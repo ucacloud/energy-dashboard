@@ -35,7 +35,8 @@ node names and are dated May 2025. The README is Angular boilerplate.
 2. Prices and LMP Breakdown with real SPP public data (backend fetches the
    portal.spp.org file-browser CSVs, caches ~5 min, falls back to sample data).
 3. LMP Comparison, then Settlements as a labeled sample statement.
-4. Decide whether to keep the Compliance Checker.
+4. ~~Decide whether to keep the Compliance Checker.~~ Removed 2026-12-13 (it was
+   for a compliance-role interview, fake data, not relevant to Markets).
 
 ## Cleanup
 
@@ -81,3 +82,12 @@ code or config changes. Don't push or open PRs without asking.
   Default day = yesterday CPT. Sample fallback if SPP is unreachable.
 - Settlements: fictional sample statement in `backend/data/sample-statement.json`,
   served at `GET /api/settlements/statement`. Always labeled sample.
+
+## Orientation (Michael felt lost after the redesign)
+
+- Overview is now "Start here": live "market right now" summary, a 5-step
+  "day on the markets desk" walkthrough linking each page, and key terms.
+- Every page has `<app-page-guide key="...">` (content in
+  `src/app/learn/page-guides.ts`): what you're looking at, what an analyst
+  checks, try this. Collapsible, state in localStorage. Keep explanations
+  plain-English; Michael wants the "sitting at the SPP desk" feel.

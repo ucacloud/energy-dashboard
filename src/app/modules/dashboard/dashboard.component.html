@@ -1,58 +1,111 @@
 <div class="page">
   <app-page-header
-    title="Overview"
-    subtitle="A market operations dashboard for an RTO footprint, with a built-in learning layer for market concepts."
+    title="Start here"
+    subtitle="A market operations dashboard for the SPP footprint, laid out the way a markets analyst works through the day."
   />
 
-  <div class="grid grid-3">
-    @for (m of modules; track m.path) {
-      <a class="card module" [routerLink]="m.path">
-        <div class="card-body">
-          <div class="module-head">
-            <span class="card-title">{{ m.title }}</span>
-            @if (m.status === 'live') {
-              <span class="badge badge--ok">Live</span>
-            } @else {
-              <span class="badge badge--warn">Sample</span>
-            }
+  <section class="card now">
+    <header class="card-header">
+      <span class="card-title">The market right now</span>
+      @switch (snapshot()?.source) {
+        @case ('live') { <span class="badge badge--ok">Live</span> }
+        @case ('stale') { <span class="badge badge--warn">Delayed</span> }
+        @case ('sample') { <span class="badge badge--warn">Sample data</span> }
+      }
+    </header>
+    <div class="card-body">
+      @if (snapshot(); as snap) {
+        <div class="now-grid">
+          <div>
+            <div class="kpi-label">SPP North Hub</div>
+            <div class="kpi-value" [class.neg]="(north()?.lmp ?? 0) < 0">{{ north()?.lmp | number: '1.2-2' }}<span class="kpi-unit">$/MWh</span></div>
           </div>
-          <p class="muted">{{ m.description }}</p>
+          <div>
+            <div class="kpi-label">SPP South Hub</div>
+            <div class="kpi-value" [class.neg]="(south()?.lmp ?? 0) < 0">{{ south()?.lmp | number: '1.2-2' }}<span class="kpi-unit">$/MWh</span></div>
+          </div>
+          <div>
+            <div class="kpi-label">Negative prices</div>
+            <div class="kpi-value">{{ summary().negatives }}<span class="kpi-unit">of {{ summary().count }} locations</span></div>
+          </div>
         </div>
-      </a>
-    }
-  </div>
+        <p class="read">
+          As of {{ asOf() }}, real-time prices range from
+          <strong>{{ summary().min?.lmp | number: '1.2-2' }}</strong> at {{ summary().min?.location }} to
+          <strong>{{ summary().max?.lmp | number: '1.2-2' }}</strong> at {{ summary().max?.location }} $/MWh.
+          @if (hubRead()) {
+            {{ hubRead() }}
+          }
+        </p>
+        <a routerLink="/prices">See all prices →</a>
+      } @else if (state().status === 'error') {
+        <p class="muted">Live prices couldn't be loaded. The backend may still be waking up; try again in a minute.</p>
+      } @else {
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+      }
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-header">
+      <span class="card-title">A day on the markets desk</span>
+      <span class="muted">Follow these in order</span>
+    </header>
+    <ol class="steps">
+      @for (s of steps; track $index; let i = $index) {
+        <li class="step">
+          <span class="step-num">{{ i + 1 }}</span>
+          <div>
+            <div class="step-when">{{ s.when }}</div>
+            <div class="step-title">{{ s.title }}</div>
+            <p class="muted">{{ s.text }}</p>
+            <a [routerLink]="s.path">Open {{ s.link }} →</a>
+          </div>
+        </li>
+      }
+    </ol>
+  </section>
 
   <div class="grid grid-2">
     <section class="card">
-      <header class="card-header"><span class="card-title">About this tool</span></header>
-      <div class="card-body">
-        <p>
-          This is a self-directed portfolio project modeled on the tools analysts use at a regional transmission
-          organization. It covers the
-          <app-term key="DA">Day-Ahead</app-term> and <app-term key="RT">Real-Time</app-term> markets,
-          <app-term key="LMP">LMP</app-term> components and <app-term key="SETTLEMENT">settlements</app-term>.
-        </p>
-        <p>
-          Pages labeled <span class="badge badge--ok">Live</span> use SPP's public market data, refreshed every 5 minutes.
-          Pages labeled <span class="badge badge--warn">Sample data</span> use static example data for now.
-        </p>
-        <p class="muted">
-          Source code: <a href="https://github.com/ucacloud/energy-dashboard" target="_blank" rel="noopener noreferrer">github.com/ucacloud/energy-dashboard</a>.
-          The backend may take a moment to wake up on first load.
-        </p>
+      <header class="card-header">
+        <span class="card-title">Key terms</span>
+        <span class="muted">Learn mode adds more detail</span>
+      </header>
+      <div class="card-body card-body--flush">
+        <table class="table terms">
+          <tbody>
+            @for (k of terms; track k) {
+              <tr>
+                <td class="term-key"><app-term [key]="k">{{ glossary[k].term }}</app-term></td>
+                <td>
+                  <div class="strong">{{ glossary[k].name }}</div>
+                  <div class="muted">{{ glossary[k].short }}</div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
     </section>
 
     <section class="card">
-      <header class="card-header"><span class="card-title">Using Learn mode</span></header>
+      <header class="card-header"><span class="card-title">About this tool</span></header>
       <div class="card-body">
-        <p>Turn on <strong>Learn</strong> in the top bar to add a teaching layer on top of the dashboard:</p>
-        <ul class="list">
-          <li>Underlined terms such as <app-term key="MCC">MCC</app-term> and <app-term key="TCR">TCR</app-term> show a definition on hover.</li>
-          <li>Clicking a term opens a side panel with a fuller explanation and the governing SPP document.</li>
-          <li>Each page gets a short "Check your understanding" quiz.</li>
-        </ul>
-        <p class="muted">Turn it off for a clean operations view.</p>
+        <p>
+          A self-directed portfolio project modeled on the tools analysts use at a regional transmission organization.
+          Prices, LMP Breakdown and DA vs RT use SPP's public market data, refreshed every 5 minutes. The settlement
+          statement is a labeled sample.
+        </p>
+        <p>
+          Every page starts with an <strong>About this page</strong> box. Turn on <strong>Learn</strong> in the top bar for
+          term definitions, explanations and short quizzes.
+        </p>
+        <p class="muted">
+          Source code: <a href="https://github.com/ucacloud/energy-dashboard" target="_blank" rel="noopener noreferrer">github.com/ucacloud/energy-dashboard</a>.
+          Not affiliated with SPP.
+        </p>
       </div>
     </section>
   </div>

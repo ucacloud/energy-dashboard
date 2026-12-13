@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
 import { SettlementService, SettlementStatement, StatementLine } from '../../services/settlement.service';
 import { PageHeaderComponent } from '../../shared/page-header.component';
+import { PageGuideComponent } from '../../learn/page-guide.component';
 import { TermComponent } from '../../learn/term.component';
 import { QuizCardComponent, QuizQuestion } from '../../learn/quiz-card.component';
 import { LearnModeService } from '../../learn/learn-mode.service';
@@ -18,7 +19,7 @@ interface Group {
 
 @Component({
   selector: 'app-settlement-list',
-  imports: [CurrencyPipe, DecimalPipe, PageHeaderComponent, TermComponent, QuizCardComponent],
+  imports: [CurrencyPipe, DecimalPipe, PageHeaderComponent, PageGuideComponent, TermComponent, QuizCardComponent],
   templateUrl: './settlement-list.component.html',
   styleUrls: ['./settlement-list.component.css'],
 })

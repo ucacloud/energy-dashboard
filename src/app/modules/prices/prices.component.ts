@@ -13,13 +13,14 @@ import {
   summarize,
 } from '../../services/live-lmp.service';
 import { PageHeaderComponent } from '../../shared/page-header.component';
+import { PageGuideComponent } from '../../learn/page-guide.component';
 import { formatCpt } from '../../shared/time';
 import { TermComponent } from '../../learn/term.component';
 import { QuizCardComponent, QuizQuestion } from '../../learn/quiz-card.component';
 
 @Component({
   selector: 'app-prices',
-  imports: [DecimalPipe, PageHeaderComponent, TermComponent, QuizCardComponent],
+  imports: [DecimalPipe, PageHeaderComponent, PageGuideComponent, TermComponent, QuizCardComponent],
   templateUrl: './prices.component.html',
   styleUrls: ['./prices.component.css'],
 })

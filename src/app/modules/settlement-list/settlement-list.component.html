@@ -3,11 +3,10 @@
     title="Settlement Statement"
     subtitle="A sample daily statement for a fictional market participant, broken out by charge type."
     [sample]="true"
-  >
-    @if (dayLabel()) {
-      <span class="muted">Operating day {{ dayLabel() }}</span>
-    }
-  </app-page-header>
+    [note]="dayLabel() ? 'Operating day ' + dayLabel() : ''"
+  />
+
+  <app-page-guide key="settlements" />
 
   @switch (state().status) {
     @case ('loading') {

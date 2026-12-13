@@ -3,11 +3,10 @@
     title="DA vs RT Comparison"
     subtitle="Day-Ahead hourly LMPs against Real-Time prices averaged to the hour, for one operating day."
     [source]="day()?.source ?? null"
-  >
-    @if (dayLabel()) {
-      <span class="muted">Operating day {{ dayLabel() }}</span>
-    }
-  </app-page-header>
+    [note]="dayLabel() ? 'Operating day ' + dayLabel() : ''"
+  />
+
+  <app-page-guide key="dart" />
 
   <section class="card controls">
     <div class="control">
@@ -33,7 +32,12 @@
   @if (day()?.source === 'sample') {
     <div class="notice">Live SPP files are unavailable right now, so this page is showing sample data.</div>
   } @else if (day() && !day()!.rtAvailable) {
-    <div class="notice">SPP hasn't published the Real-Time daily file for this day yet. It's usually available the next day.</div>
+    <div class="notice">
+      SPP publishes the full-day Real-Time file about five days after the operating day, so this day only has Day-Ahead prices so far.
+      @if (day()!.latestRtDate; as latest) {
+        <button type="button" class="link-btn" (click)="date.set(latest)">Show {{ formatDay(latest) }}, the latest day with both →</button>
+      }
+    </div>
   }
 
   @switch (state().status) {

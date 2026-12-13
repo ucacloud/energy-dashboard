@@ -6,6 +6,8 @@
     [source]="snapshot()?.source ?? null"
   />
 
+  <app-page-guide key="breakdown" />
+
   @if (snapshot()?.source === 'sample') {
     <div class="notice">Live SPP data is unavailable right now, so this page is showing sample data. It retries every few minutes.</div>
   } @else if (snapshot()?.source === 'stale') {

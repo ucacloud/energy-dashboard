@@ -9,13 +9,18 @@
  * large RT file never sits in memory. RT is averaged to hourly (12 x 5-min)
  * to compare against the hourly DA price. Past days never change, so a
  * complete day is cached for 12 hours; partial days for 10 minutes.
+ *
+ * Note: SPP posts the full-day RT file about 5 days after the operating day
+ * (e.g. Dec 1 is posted Dec 6, 6 PM). So the default day is the latest day
+ * that has an RT daily file, found via the file browser's folder listing.
  */
 const { Readable } = require('stream');
 const readline = require('readline');
 const { parseCsvLine } = require('./csv');
 const { parseGmt } = require('./rt-lmp');
 
-const BASE = 'https://portal.spp.org/file-browser-api/download';
+const PORTAL = 'https://portal.spp.org/file-browser-api';
+const BASE = `${PORTAL}/download`;
 const TIMEOUT_MS = 90 * 1000;
 const FULL_DAY_CACHE_MS = 12 * 60 * 60 * 1000;
 const PARTIAL_CACHE_MS = 10 * 60 * 1000;
@@ -165,7 +170,7 @@ function sampleSeries(date, location) {
   return { source: 'sample', date, location: loc, rtAvailable: true, fetchedAt: new Date().toISOString(), locations, hours };
 }
 
-/** Default operating day: yesterday in Central time (the last complete day). */
+/** Fallback operating day: yesterday in Central time. */
 function defaultDate() {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date());
   const d = new Date(`${today}T12:00:00Z`);
@@ -173,14 +178,50 @@ function defaultDate() {
   return d.toISOString().slice(0, 10);
 }
 
+let latestRtCache = { at: 0, value: null };
+
+/** Latest operating day with a published RT daily file (checks this month and last month). */
+async function latestRtDailyDate() {
+  if (Date.now() - latestRtCache.at < 60 * 60 * 1000 && latestRtCache.value) return latestRtCache.value;
+  const today = new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date())}T12:00:00Z`);
+  const months = [0, 1].map((back) => {
+    const d = new Date(today);
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() - back);
+    return `/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/By_Day`;
+  });
+  for (const folder of months) {
+    try {
+      const res = await fetch(`${PORTAL}/?fsName=rtbm-lmp-by-location&type=folder&path=${encodeURIComponent(folder)}`, {
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!res.ok) continue;
+      const items = await res.json();
+      const dates = (Array.isArray(items) ? items : [])
+        .map((i) => /RTBM-LMP-DAILY-SL-(\d{4})(\d{2})(\d{2})\.csv$/.exec(i.name ?? ''))
+        .filter(Boolean)
+        .map((m) => `${m[1]}-${m[2]}-${m[3]}`)
+        .sort();
+      if (dates.length) {
+        latestRtCache = { at: Date.now(), value: dates[dates.length - 1] };
+        return latestRtCache.value;
+      }
+    } catch (err) {
+      console.warn('[spp] RT folder listing failed:', err.message);
+    }
+  }
+  return null;
+}
+
 async function getDaRt(date, location) {
-  const day = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : defaultDate();
+  const latestRtDate = await latestRtDailyDate();
+  const day = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : latestRtDate ?? defaultDate();
   const loc = location || 'SPPNORTH_HUB';
   try {
-    return seriesFor(await getDay(day), loc, 'live');
+    return { ...seriesFor(await getDay(day), loc, 'live'), latestRtDate };
   } catch (err) {
     console.warn('[spp] DA/RT load failed:', err.message);
-    return sampleSeries(day, loc);
+    return { ...sampleSeries(day, loc), latestRtDate };
   }
 }
 

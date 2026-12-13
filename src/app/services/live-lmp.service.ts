@@ -120,6 +120,8 @@ export interface DaRtDay {
   date: string;
   location: string;
   rtAvailable: boolean;
+  /** Latest operating day with SPP's full-day RT file published (about 5 days back). */
+  latestRtDate: string | null;
   fetchedAt: string;
   locations: string[];
   hours: DaRtHour[];

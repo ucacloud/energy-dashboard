@@ -5,13 +5,14 @@ import { combineLatest, startWith, switchMap } from 'rxjs';
 import { Color, NgxChartsModule, ScaleType } from '@swimlane/ngx-charts';
 import { DaRtDay, DaRtService, HUBS, LoadState, hubLabel } from '../../services/live-lmp.service';
 import { PageHeaderComponent } from '../../shared/page-header.component';
+import { PageGuideComponent } from '../../learn/page-guide.component';
 import { TermComponent } from '../../learn/term.component';
 import { QuizCardComponent, QuizQuestion } from '../../learn/quiz-card.component';
 import { LearnModeService } from '../../learn/learn-mode.service';
 
 @Component({
   selector: 'app-lmp-comparison',
-  imports: [DecimalPipe, NgxChartsModule, PageHeaderComponent, TermComponent, QuizCardComponent],
+  imports: [DecimalPipe, NgxChartsModule, PageHeaderComponent, PageGuideComponent, TermComponent, QuizCardComponent],
   templateUrl: './lmp-comparison.component.html',
   styleUrls: ['./lmp-comparison.component.css'],
 })
@@ -40,8 +41,9 @@ export class LmpComparisonComponent {
   readonly hours = computed(() => this.day()?.hours ?? []);
   readonly locations = computed(() => this.day()?.locations ?? []);
 
-  readonly dayLabel = computed(() => {
-    const d = this.day()?.date;
+  readonly dayLabel = computed(() => this.formatDay(this.day()?.date ?? null));
+
+  formatDay(d: string | null): string {
     if (!d) return '';
     return new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', {
       timeZone: 'UTC',
@@ -50,7 +52,7 @@ export class LmpComparisonComponent {
       day: 'numeric',
       year: 'numeric',
     });
-  });
+  }
 
   readonly stats = computed(() => {
     const both = this.hours().filter((h) => h.da != null && h.rt != null) as { da: number; rt: number; hourEnding: number }[];

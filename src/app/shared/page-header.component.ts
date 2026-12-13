@@ -19,6 +19,9 @@ export type HeaderSource = 'live' | 'stale' | 'sample' | null;
         }
       </div>
       <div class="ph-meta">
+        @if (note()) {
+          <span class="muted">{{ note() }}</span>
+        }
         @if (updatedText()) {
           <span class="muted">Data as of {{ updatedText() }}</span>
         }
@@ -59,6 +62,8 @@ export class PageHeaderComponent {
   /** Shorthand for source="sample" on pages that are not live yet. */
   readonly sample = input(false);
   readonly source = input<HeaderSource>(null);
+  /** Extra context shown left of the badge, e.g. "Operating day Dec 7, 2026". */
+  readonly note = input<string>();
 
   protected readonly updatedText = computed(() => formatCpt(this.updated()));
   protected readonly effectiveSource = computed<HeaderSource>(() => this.source() ?? (this.sample() ? 'sample' : null));

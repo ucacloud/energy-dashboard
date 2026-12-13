@@ -497,3 +497,18 @@ a.card:hover {
   font-size: var(--fs-sm);
   color: var(--c-text-3);
 }
+
+.link-btn {
+  margin-left: var(--sp-2);
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--c-accent);
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}

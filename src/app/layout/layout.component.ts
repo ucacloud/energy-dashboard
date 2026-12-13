@@ -27,7 +27,7 @@ export class LayoutComponent {
   protected readonly clock = signal(formatCentral(new Date()));
 
   protected readonly nav: NavGroup[] = [
-    { label: 'Overview', items: [{ label: 'Home', path: '/' }] },
+    { label: 'Overview', items: [{ label: 'Start here', path: '/' }] },
     {
       label: 'Markets',
       items: [
@@ -37,7 +37,6 @@ export class LayoutComponent {
       ],
     },
     { label: 'Settlements', items: [{ label: 'Statements', path: '/settlements' }] },
-    { label: 'Tools', items: [{ label: 'Compliance Checker', path: '/compliance-checker' }] },
   ];
 
   constructor() {
