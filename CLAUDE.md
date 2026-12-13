@@ -63,7 +63,7 @@ code or config changes. Don't push or open PRs without asking.
   topic; add section-level citations as content is built out.
 - Market clock and times are Central Prevailing Time (America/Chicago).
 
-## Live data (step 2, in progress)
+## Live data (steps 2-3)
 
 - Backend `backend/spp/rt-lmp.js` pulls SPP's public RTBM LMP by settlement
   location "latestInterval" CSV from portal.spp.org, caches 5 min, serves the
@@ -75,3 +75,9 @@ code or config changes. Don't push or open PRs without asking.
   proxied to localhost:3001). Local dev: `npm start` in /backend + `ng serve`.
 - Claude's cloud sandbox can't reach portal.spp.org; verify live data on
   Michael's PC or on Render.
+- DA vs RT: `backend/spp/da-rt.js` streams SPP's daily DA-LMP-SL and
+  RTBM-LMP-DAILY-SL files for one operating day, reduces to hourly per
+  location (RT = mean of 5-min), caches. `GET /api/lmp/da-rt?date=&location=`.
+  Default day = yesterday CPT. Sample fallback if SPP is unreachable.
+- Settlements: fictional sample statement in `backend/data/sample-statement.json`,
+  served at `GET /api/settlements/statement`. Always labeled sample.

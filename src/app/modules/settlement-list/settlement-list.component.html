@@ -1,58 +1,121 @@
 <div class="page">
   <app-page-header
-    title="Settlement Statements"
-    subtitle="Charges and credits by line item for a sample market participant."
+    title="Settlement Statement"
+    subtitle="A sample daily statement for a fictional market participant, broken out by charge type."
     [sample]="true"
-  />
+  >
+    @if (dayLabel()) {
+      <span class="muted">Operating day {{ dayLabel() }}</span>
+    }
+  </app-page-header>
 
-  <section class="card">
-    <header class="card-header">
-      <span class="card-title"><app-term key="SETTLEMENT">Statement</app-term> line items</span>
-      <span class="muted">USD</span>
-    </header>
-    <div class="card-body card-body--flush table-wrap">
-      @switch (state().status) {
-        @case ('loading') {
-          <div class="skeleton-row"></div>
-          <div class="skeleton-row"></div>
-        }
-        @case ('error') {
-          <div class="state state--error">Settlements could not be loaded. The backend may still be starting; try again in a minute.</div>
-        }
-        @default {
-          <table class="table">
-            <thead>
-              <tr>
-                <th class="num id">ID</th>
-                <th>Line item</th>
-                <th class="num">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (s of rows(); track s.id) {
+  @switch (state().status) {
+    @case ('loading') {
+      <section class="card"><div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div></section>
+    }
+    @case ('error') {
+      <section class="card">
+        <div class="state state--error">The statement could not be loaded. The backend may still be starting; try again in a minute.</div>
+      </section>
+    }
+    @default {
+      @if (statement(); as st) {
+        <div class="notice">{{ st.note }}</div>
+
+        <div class="kpis">
+          <div class="card kpi">
+            <div class="kpi-label">Participant</div>
+            <div class="kpi-text">{{ st.participant }}</div>
+            <div class="kpi-sub">{{ st.assets }}</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Statement</div>
+            <div class="kpi-text">{{ st.statementType }}</div>
+            <div class="kpi-sub">Operating day {{ dayLabel() }}</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Credits</div>
+            <div class="kpi-value pos">{{ credits() | currency: 'USD' }}</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Charges</div>
+            <div class="kpi-value neg">{{ abs(charges()) | currency: 'USD' }}</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Net {{ total() < 0 ? 'amount due' : 'credit' }}</div>
+            <div class="kpi-value" [class.neg]="total() < 0">{{ abs(total()) | currency: 'USD' }}</div>
+          </div>
+        </div>
+
+        <section class="card">
+          <header class="card-header">
+            <span class="card-title"><app-term key="SETTLEMENT">Statement</app-term> line items</span>
+            <span class="muted">Click a line to see how it's calculated</span>
+          </header>
+          <div class="card-body card-body--flush table-wrap">
+            <table class="table">
+              <thead>
                 <tr>
-                  <td class="num id muted">{{ s.id }}</td>
-                  <td>{{ s.name }}</td>
-                  <td class="num" [class.neg]="s.amount < 0">{{ s.amount | currency: 'USD' }}</td>
+                  <th>Charge type</th>
+                  <th class="num">Quantity (MWh)</th>
+                  <th class="num">Avg price ($/MWh)</th>
+                  <th class="num">Amount</th>
+                  <th class="type">Type</th>
                 </tr>
-              } @empty {
-                <tr><td colspan="3" class="state">No settlement line items returned.</td></tr>
+              </thead>
+              @for (g of groups(); track g.category) {
+                <tbody>
+                  <tr class="group-row">
+                    <td colspan="3">{{ g.category }}</td>
+                    <td class="num" [class.neg]="g.subtotal < 0">{{ g.subtotal | currency: 'USD' }}</td>
+                    <td></td>
+                  </tr>
+                  @for (l of g.lines; track l.id) {
+                    <tr class="is-clickable" [class.is-selected]="expanded() === l.id" (click)="toggle(l)" [attr.aria-expanded]="expanded() === l.id">
+                      <td class="charge">{{ l.chargeType }}</td>
+                      <td class="num">{{ l.quantityMwh != null ? (l.quantityMwh | number: '1.0-0') : '' }}</td>
+                      <td class="num">{{ l.price != null ? (l.price | number: '1.2-2') : '' }}</td>
+                      <td class="num strong" [class.neg]="l.amount < 0" [class.pos]="l.amount > 0">{{ l.amount | currency: 'USD' }}</td>
+                      <td class="type">
+                        <span class="badge" [class.badge--ok]="l.amount > 0" [class.badge--bad]="l.amount < 0">{{ l.amount > 0 ? 'Credit' : 'Charge' }}</span>
+                      </td>
+                    </tr>
+                    @if (expanded() === l.id) {
+                      <tr class="how-row">
+                        <td colspan="5">{{ l.how }}</td>
+                      </tr>
+                    }
+                  }
+                </tbody>
               }
-            </tbody>
-            @if (rows().length) {
               <tfoot>
                 <tr>
+                  <td colspan="3" class="strong">Net total</td>
+                  <td class="num strong" [class.neg]="total() < 0">{{ total() | currency: 'USD' }}</td>
                   <td></td>
-                  <td class="strong">Net total</td>
-                  <td class="num strong">{{ total() | currency: 'USD' }}</td>
                 </tr>
               </tfoot>
-            }
-          </table>
+            </table>
+          </div>
+          <footer class="card-footer">{{ st.signConvention }}</footer>
+        </section>
+
+        @if (learn.enabled()) {
+          <section class="card">
+            <div class="card-body explain">
+              <div class="kpi-label">How to read a statement</div>
+              <p>
+                Most of the money is in energy: Day-Ahead settles the scheduled quantities, and Real-Time settles only the
+                differences from those schedules. Congestion hedges (<app-term key="TCR">TCRs</app-term> and ARRs) offset
+                congestion costs. Uplift lines are your share of market-wide costs, such as make-whole payments and revenue
+                neutrality. A settlement analyst checks each line against their own shadow settlement and disputes differences.
+              </p>
+            </div>
+          </section>
         }
       }
-    </div>
-  </section>
+    }
+  }
 
-  <app-quiz-card />
+  <app-quiz-card [questions]="quiz" />
 </div>

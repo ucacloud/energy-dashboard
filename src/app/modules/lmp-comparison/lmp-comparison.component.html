@@ -1,51 +1,149 @@
 <div class="page">
   <app-page-header
     title="DA vs RT Comparison"
-    subtitle="Day-Ahead and Real-Time LMPs for the same locations over the operating day."
-    [updated]="asOf"
-    [sample]="true"
-  />
+    subtitle="Day-Ahead hourly LMPs against Real-Time prices averaged to the hour, for one operating day."
+    [source]="day()?.source ?? null"
+  >
+    @if (dayLabel()) {
+      <span class="muted">Operating day {{ dayLabel() }}</span>
+    }
+  </app-page-header>
 
-  <section class="card">
-    <header class="card-header">
-      <span class="card-title">
-        <app-term key="DA">Day-Ahead</app-term> vs <app-term key="RT">Real-Time</app-term>&nbsp;<app-term key="LMP">LMP</app-term>
-      </span>
-      <span class="muted">$/MWh</span>
-    </header>
-    <div class="card-body chart">
-      @if (error) {
-        <div class="state state--error">Comparison data could not be loaded. The backend may still be starting; try again in a minute.</div>
-      } @else if (!chartData.length) {
-        <div class="skeleton-row"></div>
-        <div class="skeleton-row"></div>
-      } @else {
-        <ngx-charts-line-chart
-          [results]="chartData"
-          [scheme]="colorScheme"
-          [xAxis]="true"
-          [yAxis]="true"
-          [legend]="false"
-          [showXAxisLabel]="false"
-          [showYAxisLabel]="true"
-          yAxisLabel="$/MWh"
-          [autoScale]="true"
-          [timeline]="false"
-          [xAxisTickFormatting]="xAxisTickFormatting"
-        />
+  <section class="card controls">
+    <div class="control">
+      <label for="loc">Settlement location</label>
+      <input id="loc" class="input" list="loc-list" [value]="location()" (change)="onLocation($event)" />
+      <datalist id="loc-list">
+        @for (l of locations(); track l) {
+          <option [value]="l"></option>
+        }
+      </datalist>
+    </div>
+    <div class="quick">
+      @for (h of hubs; track h) {
+        <button type="button" class="btn" [class.btn--primary]="location() === h" (click)="location.set(h)">{{ hubLabel(h) }}</button>
       }
     </div>
-    @if (chartData.length) {
-      <footer class="legend">
-        @for (series of chartData; track series.name; let i = $index) {
-          <span class="legend-item">
-            <span class="swatch" [style.background]="colorScheme.domain[i % colorScheme.domain.length]"></span>
-            {{ series.name }}
-          </span>
-        }
-      </footer>
-    }
+    <div class="control">
+      <label for="day">Operating day</label>
+      <input id="day" class="input" type="date" [max]="maxDate" [value]="day()?.date ?? ''" (change)="onDate($event)" />
+    </div>
   </section>
 
-  <app-quiz-card />
+  @if (day()?.source === 'sample') {
+    <div class="notice">Live SPP files are unavailable right now, so this page is showing sample data.</div>
+  } @else if (day() && !day()!.rtAvailable) {
+    <div class="notice">SPP hasn't published the Real-Time daily file for this day yet. It's usually available the next day.</div>
+  }
+
+  @switch (state().status) {
+    @case ('loading') {
+      <section class="card"><div class="state">Loading SPP Day-Ahead and Real-Time files. The first load of a day can take a few seconds.</div></section>
+    }
+    @case ('error') {
+      <section class="card">
+        <div class="state state--error">Comparison data could not be loaded. The backend may still be starting; try again in a minute.</div>
+      </section>
+    }
+    @default {
+      @if (stats(); as s) {
+        <div class="kpis">
+          <div class="card kpi">
+            <div class="kpi-label">Avg <app-term key="DA">Day-Ahead</app-term></div>
+            <div class="kpi-value">{{ s.avgDa | number: '1.2-2' }}<span class="kpi-unit">$/MWh</span></div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Avg <app-term key="RT">Real-Time</app-term></div>
+            <div class="kpi-value">{{ s.avgRt | number: '1.2-2' }}<span class="kpi-unit">$/MWh</span></div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Avg spread (RT − DA)</div>
+            <div class="kpi-value" [class.neg]="s.avgSpread < 0">{{ s.avgSpread | number: '1.2-2' }}<span class="kpi-unit">$/MWh</span></div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Widest hour</div>
+            <div class="kpi-value" [class.neg]="s.widest.v < 0">{{ s.widest.v | number: '1.2-2' }}<span class="kpi-unit">$/MWh</span></div>
+            <div class="kpi-sub">Hour ending {{ s.widest.he }}</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">RT above DA</div>
+            <div class="kpi-value">{{ s.rtAbove }}<span class="kpi-unit">of {{ s.count }} hrs</span></div>
+          </div>
+        </div>
+      }
+
+      <section class="card">
+        <header class="card-header">
+          <span class="card-title">{{ hubLabel(day()?.location ?? '') }}: <app-term key="DA">Day-Ahead</app-term> vs <app-term key="RT">Real-Time</app-term>&nbsp;<app-term key="LMP">LMP</app-term></span>
+          <span class="muted">$/MWh, hour ending CPT</span>
+        </header>
+        <div class="card-body chart">
+          @if (chartData().length) {
+            <ngx-charts-line-chart
+              [results]="chartData()"
+              [scheme]="colorScheme"
+              [xAxis]="true"
+              [yAxis]="true"
+              [legend]="false"
+              [showYAxisLabel]="true"
+              yAxisLabel="$/MWh"
+              [autoScale]="true"
+              [timeline]="false"
+            />
+          } @else {
+            <div class="state">No prices found for this location and day.</div>
+          }
+        </div>
+        <footer class="legend">
+          <span class="legend-item"><span class="swatch" style="background: #0f766e"></span>Day-Ahead (hourly)</span>
+          <span class="legend-item"><span class="swatch" style="background: #b45309"></span>Real-Time (5-minute prices averaged to the hour)</span>
+        </footer>
+      </section>
+
+      @if (learn.enabled() && stats(); as s) {
+        <section class="card">
+          <div class="card-body explain">
+            <div class="kpi-label">Reading this chart</div>
+            <p>
+              Day-Ahead prices come from forecasts made the day before. Real-Time prices reflect what actually happened.
+              On this day Real-Time averaged {{ s.avgSpread >= 0 ? 'above' : 'below' }} Day-Ahead by
+              {{ (s.avgSpread < 0 ? -s.avgSpread : s.avgSpread) | number: '1.2-2' }} $/MWh, and the widest gap was in hour ending {{ s.widest.he }}.
+              Large gaps usually point to forecast misses in load or wind, or to unexpected outages and constraints.
+            </p>
+          </div>
+        </section>
+      }
+
+      <section class="card">
+        <header class="card-header"><span class="card-title">Hourly detail</span></header>
+        <div class="card-body card-body--flush table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Hour ending</th>
+                <th class="num"><app-term key="DA">Day-Ahead</app-term></th>
+                <th class="num"><app-term key="RT">Real-Time</app-term></th>
+                <th class="num">Spread (RT − DA)</th>
+                <th class="num">RT intervals</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (h of hours(); track h.intervalEnd) {
+                <tr>
+                  <td>HE{{ h.hourEnding < 10 ? '0' : '' }}{{ h.hourEnding }}</td>
+                  <td class="num">{{ h.da | number: '1.2-2' }}</td>
+                  <td class="num">{{ h.rt | number: '1.2-2' }}</td>
+                  <td class="num strong" [class.neg]="(spread(h) ?? 0) < 0" [class.pos]="(spread(h) ?? 0) > 0">{{ spread(h) | number: '1.2-2' }}</td>
+                  <td class="num muted">{{ h.rtIntervals || '' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <footer class="card-footer">Source: SPP Marketplace public data, DA LMP by settlement location and RTBM daily LMP by settlement location.</footer>
+      </section>
+    }
+  }
+
+  <app-quiz-card [questions]="quiz" />
 </div>

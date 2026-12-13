@@ -34,13 +34,13 @@ export class DashboardComponent {
     {
       title: 'DA vs RT Comparison',
       path: '/lmp-comparison',
-      description: 'Day-Ahead against Real-Time prices over the operating day.',
-      status: 'sample',
+      description: 'Day-Ahead against Real-Time prices for any hub or location, hour by hour.',
+      status: 'live',
     },
     {
       title: 'Settlements',
       path: '/settlements',
-      description: 'A sample participant settlement statement by charge type.',
+      description: 'A sample daily statement for a fictional participant, by charge type.',
       status: 'sample',
     },
   ];

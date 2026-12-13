@@ -1,0 +1,111 @@
+{
+  "sample": true,
+  "participant": "Prairie Wind Energy Cooperative (fictional)",
+  "assets": "1 load zone, 1 wind resource",
+  "operatingDay": "2026-12-12",
+  "statementType": "Initial",
+  "currency": "USD",
+  "signConvention": "Positive amounts are credits to the participant; negative amounts are charges.",
+  "note": "Illustrative statement modeled on Integrated Marketplace charge types. Not real settlement data.",
+  "lines": [
+    {
+      "id": 1,
+      "category": "Day-Ahead",
+      "chargeType": "Day-Ahead Asset Energy Amount (load)",
+      "quantityMwh": 1850,
+      "price": 27.4,
+      "amount": -50690.0,
+      "how": "Cleared Day-Ahead load of 1,850 MWh multiplied by the hourly Day-Ahead LMP at the load's settlement location. Shown as the daily total with the load-weighted average price."
+    },
+    {
+      "id": 2,
+      "category": "Day-Ahead",
+      "chargeType": "Day-Ahead Asset Energy Amount (wind)",
+      "quantityMwh": 920,
+      "price": 21.15,
+      "amount": 19458.0,
+      "how": "Cleared Day-Ahead wind output of 920 MWh multiplied by the hourly Day-Ahead LMP at the resource's settlement location. Selling energy earns a credit."
+    },
+    {
+      "id": 3,
+      "category": "Real-Time",
+      "chargeType": "Real-Time Asset Energy Amount (load deviation)",
+      "quantityMwh": 62,
+      "price": 34.8,
+      "amount": -2157.6,
+      "how": "Actual load was 62 MWh higher than the Day-Ahead schedule. The extra energy is bought at Real-Time prices."
+    },
+    {
+      "id": 4,
+      "category": "Real-Time",
+      "chargeType": "Real-Time Asset Energy Amount (wind deviation)",
+      "quantityMwh": 85,
+      "price": 31.2,
+      "amount": -2652.0,
+      "how": "Wind delivered 85 MWh less than its Day-Ahead schedule, so the shortfall is bought back at Real-Time prices."
+    },
+    {
+      "id": 5,
+      "category": "Congestion hedges",
+      "chargeType": "Transmission Congestion Rights Daily Settlement Amount",
+      "quantityMwh": null,
+      "price": null,
+      "amount": 1284.0,
+      "how": "A 50 MW TCR from the wind site to the load zone pays the Day-Ahead congestion difference (sink MCC minus source MCC) for every hour. Congestion was favorable today, so it pays a credit."
+    },
+    {
+      "id": 6,
+      "category": "Congestion hedges",
+      "chargeType": "Auction Revenue Rights Daily Settlement Amount",
+      "quantityMwh": null,
+      "price": null,
+      "amount": 412.5,
+      "how": "ARRs distribute TCR auction revenue back to transmission customers. This is the daily share for the participant's allocated ARRs."
+    },
+    {
+      "id": 7,
+      "category": "Uplift and reserves",
+      "chargeType": "Day-Ahead Make Whole Payment Distribution Amount",
+      "quantityMwh": null,
+      "price": null,
+      "amount": -318.4,
+      "how": "Generators committed by SPP that didn't recover their offer costs receive make-whole payments. The cost is spread to market participants, here by a load-ratio share."
+    },
+    {
+      "id": 8,
+      "category": "Uplift and reserves",
+      "chargeType": "Real-Time Make Whole Payment Distribution Amount",
+      "quantityMwh": null,
+      "price": null,
+      "amount": -226.75,
+      "how": "Same idea as the Day-Ahead version, for resources committed or dispatched in real time that didn't recover costs."
+    },
+    {
+      "id": 9,
+      "category": "Uplift and reserves",
+      "chargeType": "Real-Time Revenue Neutrality Uplift Distribution Amount",
+      "quantityMwh": null,
+      "price": null,
+      "amount": -141.2,
+      "how": "SPP must stay revenue neutral. Any market surplus or shortfall left after all other settlements is distributed back to participants."
+    },
+    {
+      "id": 10,
+      "category": "Uplift and reserves",
+      "chargeType": "Operating Reserve Distribution Amount",
+      "quantityMwh": null,
+      "price": null,
+      "amount": -388.1,
+      "how": "Load pays its share of the cost of regulation and contingency reserves procured by the market."
+    },
+    {
+      "id": 11,
+      "category": "Fees",
+      "chargeType": "Market administration fee",
+      "quantityMwh": 2770,
+      "price": 0.1,
+      "amount": -277.0,
+      "how": "Illustrative per-MWh administrative fee applied to the participant's total settled energy (1,850 MWh load plus 920 MWh generation)."
+    }
+  ]
+}

@@ -4,6 +4,7 @@ const app = express();
 const fs = require("fs");
 const path = require("path");
 const { getLatestRtLmp } = require("./spp/rt-lmp");
+const { getDaRt } = require("./spp/da-rt");
 // const { spawn } = require("child_process");
 
 const allowedOrigins = [
@@ -98,6 +99,30 @@ app.get("/api/lmp/latest", async (req, res) => {
     console.error("Failed to load latest LMPs:", err);
     res.status(500).json({ error: "Failed to load latest LMPs" });
   }
+});
+
+// Day-Ahead vs Real-Time hourly LMPs for one operating day and settlement location
+app.get("/api/lmp/da-rt", async (req, res) => {
+  try {
+    const date = typeof req.query.date === "string" ? req.query.date : undefined;
+    const location = typeof req.query.location === "string" ? req.query.location : undefined;
+    res.json(await getDaRt(date, location));
+  } catch (err) {
+    console.error("Failed to load DA/RT comparison:", err);
+    res.status(500).json({ error: "Failed to load DA/RT comparison" });
+  }
+});
+
+// Sample participant settlement statement (fictional, clearly labeled as sample)
+app.get("/api/settlements/statement", (req, res) => {
+  const filePath = path.join(__dirname, "data", "sample-statement.json");
+  fs.readFile(filePath, "utf8", (err, data) => {
+    if (err) {
+      console.error("Error reading sample statement:", err);
+      return res.status(500).json({ error: "Failed to load statement" });
+    }
+    res.json(JSON.parse(data));
+  });
 });
 
 app.post("/api/compliance-check", async (req, res) => {

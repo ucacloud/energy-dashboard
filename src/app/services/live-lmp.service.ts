@@ -104,3 +104,38 @@ export function nextSort(current: SortState, key: SortKey): SortState {
 export function hubLabel(location: string): string {
   return location === 'SPPNORTH_HUB' ? 'SPP North Hub' : location === 'SPPSOUTH_HUB' ? 'SPP South Hub' : location;
 }
+
+/* ---------- Day-Ahead vs Real-Time ---------- */
+
+export interface DaRtHour {
+  intervalEnd: string;
+  hourEnding: number;
+  da: number | null;
+  rt: number | null;
+  rtIntervals: number;
+}
+
+export interface DaRtDay {
+  source: DataSource;
+  date: string;
+  location: string;
+  rtAvailable: boolean;
+  fetchedAt: string;
+  locations: string[];
+  hours: DaRtHour[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class DaRtService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${environment.apiBaseUrl}/lmp/da-rt`;
+
+  get(date: string | null, location: string): Observable<LoadState<DaRtDay>> {
+    const params: Record<string, string> = { location };
+    if (date) params['date'] = date;
+    return this.http.get<DaRtDay>(this.url, { params }).pipe(
+      map((data): LoadState<DaRtDay> => ({ status: 'ok', data })),
+      catchError(() => of<LoadState<DaRtDay>>({ status: 'error' })),
+    );
+  }
+}
