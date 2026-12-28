@@ -4,7 +4,7 @@ const app = express();
 const fs = require("fs");
 const path = require("path");
 const { getLatestRtLmp } = require("./spp/rt-lmp");
-const { getDaRt } = require("./spp/da-rt");
+const { getDaRt, warmLatestDay } = require("./spp/da-rt");
 
 const allowedOrigins = [
   "http://localhost:4200",
@@ -100,12 +100,13 @@ app.get("/api/lmp/latest", async (req, res) => {
   }
 });
 
-// Day-Ahead vs Real-Time hourly LMPs for one operating day and settlement location
+// Day-Ahead vs Real-Time hourly LMPs for one operating day and settlement location.
+// With partial=1, replies with Day-Ahead only (rtPending: true) while Real-Time is loading.
 app.get("/api/lmp/da-rt", async (req, res) => {
   try {
     const date = typeof req.query.date === "string" ? req.query.date : undefined;
     const location = typeof req.query.location === "string" ? req.query.location : undefined;
-    res.json(await getDaRt(date, location));
+    res.json(await getDaRt(date, location, { partial: req.query.partial === "1" }));
   } catch (err) {
     console.error("Failed to load DA/RT comparison:", err);
     res.status(500).json({ error: "Failed to load DA/RT comparison" });
@@ -126,4 +127,5 @@ app.get("/api/settlements/statement", (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
+  warmLatestDay();
 });

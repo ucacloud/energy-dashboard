@@ -31,6 +31,8 @@
 
   @if (day()?.source === 'sample') {
     <div class="notice">Live SPP files are unavailable right now, so this page is showing sample data.</div>
+  } @else if (day()?.rtPending) {
+    <div class="notice" role="status">Day-Ahead prices are ready. Real-Time prices are still loading from SPP and will appear here in under a minute.</div>
   } @else if (day() && !day()!.rtAvailable) {
     <div class="notice">
       SPP publishes the full-day Real-Time file about five days after the operating day, so this day only has Day-Ahead prices so far.
