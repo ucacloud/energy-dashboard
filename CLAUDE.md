@@ -79,7 +79,10 @@ code or config changes. Don't push or open PRs without asking.
 - DA vs RT: `backend/spp/da-rt.js` streams SPP's daily DA-LMP-SL and
   RTBM-LMP-DAILY-SL files for one operating day, reduces to hourly per
   location (RT = mean of 5-min), caches. `GET /api/lmp/da-rt?date=&location=`.
-  Default day = yesterday CPT. Sample fallback if SPP is unreachable.
+  Default day = latest day with an RT daily file (about 5 days back). Sample
+  fallback if SPP is unreachable. The RT file is ~50 MB and takes 30+ s, so the
+  server loads the latest day at startup, and `&partial=1` returns Day-Ahead
+  first with `rtPending: true`; the page polls until Real-Time is ready.
 - Settlements: fictional sample statement in `backend/data/sample-statement.json`,
   served at `GET /api/settlements/statement`. Always labeled sample.
 

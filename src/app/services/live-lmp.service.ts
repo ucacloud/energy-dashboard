@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, map, of, scan, shareReplay, switchMap, timer } from 'rxjs';
+import { EMPTY, Observable, catchError, distinctUntilChanged, expand, map, of, scan, shareReplay, switchMap, timer } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export interface LmpRow {
@@ -28,6 +28,9 @@ export type LoadState<T> = { status: 'loading' } | { status: 'ok'; data: T } | {
 
 export const HUBS = ['SPPNORTH_HUB', 'SPPSOUTH_HUB'] as const;
 const REFRESH_MS = 5 * 60 * 1000;
+/** How often, and how many times, to ask again while Real-Time is still loading (about 4 minutes). */
+const RT_POLL_MS = 3000;
+const RT_MAX_POLLS = 80;
 
 /**
  * Latest SPP real-time LMPs by settlement location, from our backend
@@ -120,6 +123,8 @@ export interface DaRtDay {
   date: string;
   location: string;
   rtAvailable: boolean;
+  /** Day-Ahead is ready but the backend is still reading SPP's Real-Time file. */
+  rtPending?: boolean;
   /** Latest operating day with SPP's full-day RT file published (about 5 days back). */
   latestRtDate: string | null;
   fetchedAt: string;
@@ -132,12 +137,28 @@ export class DaRtService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiBaseUrl}/lmp/da-rt`;
 
+  /** Emits Day-Ahead prices first if Real-Time is still loading, then the full day. */
   get(date: string | null, location: string): Observable<LoadState<DaRtDay>> {
-    const params: Record<string, string> = { location };
-    if (date) params['date'] = date;
-    return this.http.get<DaRtDay>(this.url, { params }).pipe(
-      map((data): LoadState<DaRtDay> => ({ status: 'ok', data })),
-      catchError(() => of<LoadState<DaRtDay>>({ status: 'error' })),
+    const fetchDay = (day: string | null): Observable<LoadState<DaRtDay>> => {
+      const params: Record<string, string> = { location, partial: '1' };
+      if (day) params['date'] = day;
+      return this.http.get<DaRtDay>(this.url, { params }).pipe(
+        map((data): LoadState<DaRtDay> => ({ status: 'ok', data })),
+        catchError(() => of<LoadState<DaRtDay>>({ status: 'error' })),
+      );
+    };
+    return fetchDay(date).pipe(
+      expand((s, i) =>
+        s.status === 'ok' && s.data.rtPending && i < RT_MAX_POLLS
+          ? timer(RT_POLL_MS).pipe(
+              switchMap(() => fetchDay(s.data.date)),
+              // A failed poll keeps the Day-Ahead prices on screen and tries again.
+              map((next) => (next.status === 'error' ? s : next)),
+            )
+          : EMPTY,
+      ),
+      // Don't redraw the page for polls that bring nothing new.
+      distinctUntilChanged((a, b) => a.status === 'ok' && b.status === 'ok' && !!a.data.rtPending && !!b.data.rtPending),
     );
   }
 }

@@ -7,8 +7,15 @@
  *
  * Both files are streamed and reduced to hourly values per location, so a
  * large RT file never sits in memory. RT is averaged to hourly (12 x 5-min)
- * to compare against the hourly DA price. Past days never change, so a
- * complete day is cached for 12 hours; partial days for 10 minutes.
+ * to compare against the hourly DA price.
+ *
+ * The RT file is about 50 MB and SPP serves it slowly (30+ seconds), while the
+ * DA file takes a few seconds. So:
+ *   - the latest day is loaded when the server starts (see warmLatestDay), and
+ *   - callers that pass `partial` get Day-Ahead prices right away, marked
+ *     `rtPending`, and ask again for Real-Time once it has been read.
+ * Published days don't change, so a complete day stays cached until newer days
+ * push it out. A day without its RT file is retried after 10 minutes.
  *
  * Note: SPP posts the full-day RT file about 5 days after the operating day
  * (e.g. Dec 1 is posted Dec 6, 6 PM). So the default day is the latest day
@@ -21,12 +28,14 @@ const { parseGmt } = require('./rt-lmp');
 
 const PORTAL = 'https://portal.spp.org/file-browser-api';
 const BASE = `${PORTAL}/download`;
-const TIMEOUT_MS = 90 * 1000;
-const FULL_DAY_CACHE_MS = 12 * 60 * 60 * 1000;
+const DA_TIMEOUT_MS = 60 * 1000;
+const RT_TIMEOUT_MS = 3 * 60 * 1000;
 const PARTIAL_CACHE_MS = 10 * 60 * 1000;
 const MAX_CACHED_DAYS = 4;
+const PARTIAL_WAIT_MS = 1000; // how long a `partial` caller waits for RT
+const WARM_EVERY_MS = 60 * 60 * 1000;
 
-const cache = new Map(); // date -> { at, ttl, value: Promise<DayData> }
+const cache = new Map(); // date -> { at, ttl, da: Promise<Map>, full: Promise<DayData> }
 
 function daUrl(date) {
   const [y, m, d] = date.split('-');
@@ -48,18 +57,22 @@ function hourEndingKey(date) {
 /**
  * Stream a CSV and fold rows into Map<location, Map<hourEndIso, {sum, n}>>.
  */
-async function streamHourly(url) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+async function streamHourly(url, timeoutMs) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) throw new Error(`SPP responded ${res.status} for ${url}`);
 
   const rl = readline.createInterface({ input: Readable.fromWeb(res.body), crlfDelay: Infinity });
   const byLoc = new Map();
   let idx = null;
+  // Every location shares the same timestamps, so parse each one only once.
+  const hourKeys = new Map();
 
   for await (const line of rl) {
-    if (!line.trim()) continue;
-    const cells = parseCsvLine(line);
+    if (!line) continue;
+    // Splitting is much cheaper than full CSV parsing; only quoted lines need the latter.
+    const cells = line.includes('"') ? parseCsvLine(line) : line.split(',');
     if (!idx) {
+      cells.forEach((c, i) => (cells[i] = c.trim()));
       const find = (...names) => names.map((n) => cells.indexOf(n)).find((i) => i >= 0) ?? -1;
       idx = {
         time: find('GMTIntervalEnd', 'GMT Interval'),
@@ -69,50 +82,72 @@ async function streamHourly(url) {
       if (idx.time < 0 || idx.loc < 0 || idx.lmp < 0) throw new Error(`Unexpected columns: ${cells.join(',')}`);
       continue;
     }
-    const when = parseGmt(cells[idx.time]);
+    const time = cells[idx.time];
+    const loc = cells[idx.loc]?.trim();
     const lmp = Number(cells[idx.lmp]);
-    const loc = cells[idx.loc];
-    if (!when || !loc || !Number.isFinite(lmp)) continue;
+    if (!time || !loc || !Number.isFinite(lmp)) continue;
 
-    const key = hourEndingKey(when);
+    let key = hourKeys.get(time);
+    if (key === undefined) {
+      const when = parseGmt(time.trim());
+      key = when ? hourEndingKey(when) : null;
+      hourKeys.set(time, key);
+    }
+    if (!key) continue;
+
     let hours = byLoc.get(loc);
     if (!hours) byLoc.set(loc, (hours = new Map()));
-    const agg = hours.get(key) ?? { sum: 0, n: 0 };
+    let agg = hours.get(key);
+    if (!agg) hours.set(key, (agg = { sum: 0, n: 0 }));
     agg.sum += lmp;
     agg.n += 1;
-    hours.set(key, agg);
   }
   return byLoc;
 }
 
-async function loadDay(date) {
-  const [da, rt] = await Promise.allSettled([streamHourly(daUrl(date)), streamHourly(rtUrl(date))]);
-  if (da.status === 'rejected') throw da.reason;
-  if (rt.status === 'rejected') console.warn('[spp] RT daily file unavailable:', rt.reason.message);
-  return {
-    date,
-    da: da.value,
-    rt: rt.status === 'fulfilled' ? rt.value : new Map(),
-    rtAvailable: rt.status === 'fulfilled',
-    fetchedAt: new Date().toISOString(),
-  };
+function dayData(date, da, rt, rtPending = false) {
+  return { date, da, rt: rt ?? new Map(), rtAvailable: !!rt, rtPending, fetchedAt: new Date().toISOString() };
 }
 
+/** Start (or reuse) the load for a day. `da` resolves well before `full`. */
 function getDay(date) {
   const hit = cache.get(date);
-  if (hit && Date.now() - hit.at < hit.ttl) return hit.value;
+  if (hit && Date.now() - hit.at < hit.ttl) return hit;
 
-  const value = loadDay(date);
-  const entry = { at: Date.now(), ttl: PARTIAL_CACHE_MS, value };
+  const da = streamHourly(daUrl(date), DA_TIMEOUT_MS);
+  const rt = streamHourly(rtUrl(date), RT_TIMEOUT_MS).catch((err) => {
+    console.warn('[spp] RT daily file unavailable:', err.message);
+    return null;
+  });
+  const entry = { at: Date.now(), ttl: Infinity, da, full: null };
+  entry.full = Promise.all([da, rt]).then(([daHours, rtHours]) => {
+    if (!rtHours) {
+      entry.at = Date.now();
+      entry.ttl = PARTIAL_CACHE_MS;
+    }
+    return dayData(date, daHours, rtHours);
+  });
+  entry.full.catch(() => {
+    if (cache.get(date) === entry) cache.delete(date);
+  });
+
+  cache.delete(date); // re-insert as the newest entry
   cache.set(date, entry);
-  value
-    .then((d) => {
-      if (d.rtAvailable) entry.ttl = FULL_DAY_CACHE_MS;
-    })
-    .catch(() => cache.delete(date));
-
   while (cache.size > MAX_CACHED_DAYS) cache.delete(cache.keys().next().value);
-  return value;
+  return entry;
+}
+
+/** The whole day, or just Day-Ahead (marked rtPending) if RT is still loading. */
+async function getDayOrPartial(date) {
+  const entry = getDay(date);
+  const daHours = await entry.da;
+  let timer;
+  const wait = new Promise((resolve) => {
+    timer = setTimeout(resolve, PARTIAL_WAIT_MS, null);
+  });
+  const full = await Promise.race([entry.full, wait]);
+  clearTimeout(timer);
+  return full ?? dayData(date, daHours, null, true);
 }
 
 const CPT_HOUR = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: '2-digit', hour12: false });
@@ -142,6 +177,7 @@ function seriesFor(day, location, source) {
     date: day.date,
     location,
     rtAvailable: day.rtAvailable,
+    rtPending: day.rtPending,
     fetchedAt: day.fetchedAt,
     locations: [...day.da.keys()].sort(),
     hours,
@@ -167,7 +203,7 @@ function sampleSeries(date, location) {
     rt: round(b + offset + noise[i] * (loc === 'SPPSOUTH_HUB' ? 1.2 : 1)),
     rtIntervals: 12,
   }));
-  return { source: 'sample', date, location: loc, rtAvailable: true, fetchedAt: new Date().toISOString(), locations, hours };
+  return { source: 'sample', date, location: loc, rtAvailable: true, rtPending: false, fetchedAt: new Date().toISOString(), locations, hours };
 }
 
 /** Fallback operating day: yesterday in Central time. */
@@ -213,16 +249,27 @@ async function latestRtDailyDate() {
   return null;
 }
 
-async function getDaRt(date, location) {
+async function getDaRt(date, location, { partial = false } = {}) {
   const latestRtDate = await latestRtDailyDate();
   const day = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : latestRtDate ?? defaultDate();
   const loc = location || 'SPPNORTH_HUB';
   try {
-    return { ...seriesFor(await getDay(day), loc, 'live'), latestRtDate };
+    const data = await (partial ? getDayOrPartial(day) : getDay(day).full);
+    return { ...seriesFor(data, loc, 'live'), latestRtDate };
   } catch (err) {
     console.warn('[spp] DA/RT load failed:', err.message);
     return { ...sampleSeries(day, loc), latestRtDate };
   }
 }
 
-module.exports = { getDaRt, defaultDate, hourEndingKey };
+/** Load the page's default day now, and check hourly for a newer one. */
+function warmLatestDay() {
+  const warm = () =>
+    latestRtDailyDate()
+      .then((date) => date && getDay(date).full)
+      .catch((err) => console.warn('[spp] DA/RT warm-up failed:', err.message));
+  warm();
+  setInterval(warm, WARM_EVERY_MS).unref();
+}
+
+module.exports = { getDaRt, warmLatestDay, defaultDate, hourEndingKey };
